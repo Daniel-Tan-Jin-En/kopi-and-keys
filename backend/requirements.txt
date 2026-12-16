@@ -1,0 +1,10 @@
+requests
+psycopg[binary]
+pandas
+scikit-learn
+joblib
+fastapi
+uvicorn[standard]
+python-dotenv
+pytest
+httpx

@@ -1,0 +1,39 @@
+"""Phase 6: FastAPI service. Run: uvicorn app:app --reload, then open http://localhost:8000/docs"""
+import joblib, pandas as pd
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from features import build_features
+
+app = FastAPI(title="Kopi & Keys API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],   # TODO: add your Vercel URL in Phase 9
+    allow_methods=["*"], allow_headers=["*"],
+)
+model = joblib.load("model.joblib")            # loaded once at startup, not per request
+
+
+class Flat(BaseModel):
+    town: str
+    flat_type: str
+    floor_area_sqm: float = Field(gt=20, lt=300)
+    storey_range: str        # "07 TO 09"
+    remaining_lease: str     # "72 years 03 months"
+    month: str               # "2026-12"
+
+
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+
+@app.post("/predict")
+def predict(flat: Flat):
+    X = build_features(pd.DataFrame([flat.model_dump()]))
+    price = float(model.predict(X)[0])
+    return {"price": round(price, -3)}   # TODO: add "low" and "high" from the quantile models
+
+
+# TODO: GET /comparables?town=&flat_type=   -> 10 most recent similar sales
+# TODO: GET /trend?town=                   -> median price per month
