@@ -14,24 +14,63 @@ def fetch_page(offset: int, limit: int = 5000) -> list[dict]:
     headers = {}
     if os.getenv("DATAGOV_API_KEY"):
         headers["x-api-key"] = os.environ["DATAGOV_API_KEY"]
-    # TODO: requests.get(...) with params resource_id, limit, offset; raise_for_status; return records
-    raise NotImplementedError
+    # 1. Ask data.gov.sg for one batch of rows
+    for attempt in range(5):                  # RETRY: try up to 5 times
+        response = requests.get(
+            URL,
+            params={"resource_id": RID, "limit": limit, "offset": offset},
+            headers=headers,
+            timeout=30,
+        )
+        if response.status_code != 429:       # RETRY: not "too many requests"?
+            break                             # RETRY: then stop trying
+        time.sleep(10)                        # RETRY: otherwise wait, go again
 
+    # 2. Stop with an error if the request failed
+    response.raise_for_status()
+    # 3. Turn the reply into a dictionary, and return only the flats
+    return response.json()["result"]["records"]
+    #json is a common text format that programs use to send data to each other
 
 def fetch_all() -> list[dict]:
-    # TODO: loop over pages until one comes back empty; time.sleep between calls; retry on HTTP 429
-    raise NotImplementedError
+    all_rows = []                          # every flat we've collected so far
+    offset = 0                             # start from the first row
+    limit = 5000                           # rows per page
+    while True:
+        rows = fetch_page(offset, limit)   # get one page
+        if len(rows) == 0:                 # empty page: no more data
+            break
+        all_rows.extend(rows)              # add this page to the big list
+        offset += limit                    # move to the next page
+        print(f"{len(all_rows)} rows so far")
+        time.sleep(1)                      # be polite to the website
+    return all_rows
 
-
+#row_hash gives each sale its own ID, made from the sale's details
+#One flat goes in, and one 32-character code comes out
 def row_hash(rec: dict) -> str:
-    # TODO: md5 of the FIELDS values joined with "|"
-    raise NotImplementedError
+    text = "|".join(str(rec[f]) for f in FIELDS)
+    return hashlib.md5(text.encode()).hexdigest()
+#text.encode() turns the text into bytes, the raw form computers store. md5 only accepts bytes
+#hashlib.md5(...) scrambles those bytes into a fingerprint
+#.hexdigest() writes the fingerprint as 32 letters and numbers
 
-
+#to_row takes one flat from the website and gets it ready for your database table
 def to_row(rec: dict) -> tuple:
-    # TODO: (row_hash, month as date 'YYYY-MM-01', town, flat_type, block, street_name, storey_range,
-    #        float area, flat_model, int lease_commence, remaining_lease, float price)
-    raise NotImplementedError
+    return (
+        row_hash(rec),
+        rec["month"] + "-01",          # "2017-04" -> "2017-04-01"
+        rec["town"],
+        rec["flat_type"],
+        rec["block"],
+        rec["street_name"],
+        rec["storey_range"],
+        float(rec["floor_area_sqm"]),   # can have decimals, like 67.5
+        rec["flat_model"],
+        int(rec["lease_commence_date"]),   # a year, like 1997
+        rec["remaining_lease"],
+        float(rec["resale_price"]),     # money, can have decimals
+    )
 
 
 def save(conn, rows: list[tuple]) -> int:
