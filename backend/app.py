@@ -13,6 +13,7 @@ app.add_middleware(
 )
 model = joblib.load("model.joblib")            # loaded once at startup, not per request
 TOWNS = model.named_steps["pre"].named_transformers_["cat"].categories_[0].tolist()
+FLAT_TYPES = model.named_steps["pre"].named_transformers_["cat"].categories_[1].tolist()
 
 class Flat(BaseModel):
     town: str
@@ -31,7 +32,9 @@ def health():
 @app.post("/predict")
 def predict(flat: Flat):
     if flat.town not in TOWNS:
-        raise HTTPException(status_code= 422, detail="Unknown town")
+        raise HTTPException(status_code = 422, detail="Unknown town")
+    if flat.flat_type not in FLAT_TYPES:
+        raise HTTPException(status_code = 422, detail="Uknown flat type")
     X = build_features(pd.DataFrame([flat.model_dump()]))
     price = float(model.predict(X)[0])
     return {"price": round(price, -3)}   
