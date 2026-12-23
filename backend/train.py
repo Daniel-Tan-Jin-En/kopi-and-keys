@@ -15,30 +15,65 @@ CAT = ["town", "flat_type"]
 
 
 def load() -> pd.DataFrame:
-    # TODO: SELECT month, town, flat_type, storey_range, floor_area_sqm, remaining_lease, resale_price FROM resale
-    raise NotImplementedError
+    cols = ["town", "resale_price", "month", "flat_type",
+            "storey_range", "floor_area_sqm", "remaining_lease"]
+    query = "SELECT town, resale_price, month, flat_type, storey_range, floor_area_sqm, remaining_lease FROM resale"
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        rows = conn.execute(query).fetchall()
+    return pd.DataFrame(rows, columns=cols)
+    
 
 
 def split_by_time(df: pd.DataFrame, test_months: int = 6):
-    # TODO: test = the last `test_months` months, train = everything before. NOT a random split. Why?
-    raise NotImplementedError
+    months = sorted(df["month"].unique())    # every month, oldest first
+    cutoff = months[-test_months]            # 6th from the end: July 2026
+    train = df[df["month"] < cutoff]         # pandas: before the cutoff
+    test = df[df["month"] >= cutoff]         # pandas: the cutoff and later
+    return train, test
 
 
-def make(model) -> Pipeline:
-    pre = ColumnTransformer([("cat", OneHotEncoder(handle_unknown="ignore"), CAT)], remainder="passthrough")
-    return Pipeline([("pre", pre), ("model", model)])
+def make(model):
+    # turns words like "BEDOK" into columns of 0s and 1s
+    encoder = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+    # use it on town and flat_type, leave the other columns alone
+    words_to_numbers = ColumnTransformer([("cat", encoder, CAT)], remainder="passthrough")
+    # join the two: first words to numbers, then the model
+    return Pipeline([("pre", words_to_numbers), ("model", model)])
 
 
 if __name__ == "__main__":
-    train, test = split_by_time(load())
-    X_train, y_train = build_features(train), train["resale_price"].astype(float)
-    X_test, y_test = build_features(test), test["resale_price"].astype(float)
+    # get all the sales from Neon
+    df = load()
 
-    for name, m in [("linear", LinearRegression()),
-                    ("gboost", HistGradientBoostingRegressor(max_iter=300))]:
-        pipe = make(m).fit(X_train, y_train)
-        print(f"{name}: MAE = {mean_absolute_error(y_test, pipe.predict(X_test)):,.0f} SGD")
+    #hide the last 6 months for the exam
+    train, test = split_by_time(df)
 
-    # TODO: refit the best one and joblib.dump it to model.joblib
-    # TODO (price range): quantile models with loss="quantile", quantile=0.1 and 0.9 -> model_low/high.joblib;
-    #                     check what share of test prices falls inside [low, high]
+    #the questions (X) = facts about each flat
+    X_train = build_features(train)
+    X_test = build_features(test)
+
+    #the answers (y) = the real prices
+    y_train = train["resale_price"].astype(float)
+    y_test = test["resale_price"].astype(float)
+
+    #the simple model
+    linear = make(LinearRegression())
+    linear.fit(X_train, y_train)                                  # study
+    linear_guesses = linear.predict(X_test)                       # take the exam
+    linear_error = mean_absolute_error(y_test, linear_guesses)    # mark it
+    print(f"linear: MAE = {linear_error:,.0f} SGD")
+
+    #the smarter model, same 3 moves
+    gboost = make(HistGradientBoostingRegressor(max_iter=300,random_state=42))
+    gboost.fit(X_train, y_train)
+    gboost_guesses = gboost.predict(X_test)
+    gboost_error = mean_absolute_error(y_test, gboost_guesses)
+    print(f"gboost: MAE = {gboost_error:,.0f} SGD")
+
+    X_all = build_features(df)
+    y_all = df["resale_price"].astype(float)
+    final_model = make(HistGradientBoostingRegressor(max_iter=300,random_state=42))
+    final_model.fit(X_all, y_all)
+    joblib.dump(final_model, "model.joblib")
+    print("saved model.joblib")
+    # TODO: price range (low and high)
