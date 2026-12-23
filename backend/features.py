@@ -6,20 +6,27 @@ import pandas as pd
 def lease_years(text: str) -> float:
     """'61 years 04 months' -> 61.33, '65 years' -> 65.0"""
     m = re.match(r"(\d+) years?(?: (\d+) months?)?", str(text))
-    # TODO: return years + months / 12; decide what to do when m is None
-    raise NotImplementedError
+    if m is None:
+        return float("nan")
+    if m.group(2) == None:
+        dec = 0
+    else:
+        dec = float(m.group(2)) / 12
+    return float(m.group(1)) + dec
 
 
 def storey_mid(rng: str) -> int:
     """'07 TO 09' -> 8"""
-    # TODO
-    raise NotImplementedError
-
+    rng_list = rng.split(" TO ")
+    med = (int(rng_list[0]) + int(rng_list[1])) // 2
+    return med
 
 def months_since_2017(month: str) -> int:
     """'2017-01' -> 0, '2026-12' -> 119"""
-    # TODO
-    raise NotImplementedError
+    curr_yr, curr_mth = month.split("-")
+    yrs_btwn = int(curr_yr) - 2017
+    mths_btwn = int(curr_mth) - 1
+    return yrs_btwn * 12 + mths_btwn
 
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
