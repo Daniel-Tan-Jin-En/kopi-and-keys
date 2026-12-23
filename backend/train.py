@@ -70,10 +70,41 @@ if __name__ == "__main__":
     gboost_error = mean_absolute_error(y_test, gboost_guesses)
     print(f"gboost: MAE = {gboost_error:,.0f} SGD")
 
+    # the low and high models
+    low = make(HistGradientBoostingRegressor(loss="quantile", quantile=0.1, max_iter=300, random_state=42))
+    high = make(HistGradientBoostingRegressor(loss="quantile", quantile=0.9, max_iter=300, random_state=42))
+
+    # training
+    low.fit(X_train, y_train)
+    high.fit(X_train, y_train)
+
+    # model predictions
+    low_guesses = low.predict(X_test)
+    high_guesses = high.predict(X_test)
+
+    # find the deviation
+    inside = (y_test >= low_guesses) & (y_test <= high_guesses)
+    print(f"inside the range: {inside.mean():.0%}")
+    print(f"average width: {(high_guesses - low_guesses).mean():,.0f} SGD")
+    
+    middle = gboost.predict(X_test)
+    too_high = middle > high_guesses
+    too_low = middle < low_guesses
+    print(f"price above high: {too_high.mean():.1%}")
+    print(f"price below low: {too_low.mean():.1%}")
+
+    #final model
     X_all = build_features(df)
     y_all = df["resale_price"].astype(float)
     final_model = make(HistGradientBoostingRegressor(max_iter=300,random_state=42))
     final_model.fit(X_all, y_all)
     joblib.dump(final_model, "model.joblib")
     print("saved model.joblib")
-    # TODO: price range (low and high)
+
+
+    # retrain low and high on ALL the sales, then save them
+    low.fit(X_all, y_all)
+    joblib.dump(low, "model_low.joblib")
+    high.fit(X_all, y_all)
+    joblib.dump(high, "model_high.joblib")
+    print("saved low and high models")

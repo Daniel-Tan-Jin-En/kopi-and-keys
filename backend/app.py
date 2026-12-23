@@ -12,6 +12,8 @@ app.add_middleware(
     allow_methods=["*"], allow_headers=["*"],
 )
 model = joblib.load("model.joblib")            # loaded once at startup, not per request
+low_model = joblib.load("model_low.joblib")
+high_model = joblib.load("model_high.joblib")
 TOWNS = model.named_steps["pre"].named_transformers_["cat"].categories_[0].tolist()
 FLAT_TYPES = model.named_steps["pre"].named_transformers_["cat"].categories_[1].tolist()
 
@@ -37,7 +39,12 @@ def predict(flat: Flat):
         raise HTTPException(status_code = 422, detail="Uknown flat type")
     X = build_features(pd.DataFrame([flat.model_dump()]))
     price = float(model.predict(X)[0])
-    return {"price": round(price, -3)}   
-# TODO: add "low" and "high" from the quantile models
+    low = float(low_model.predict(X)[0])
+    high = float(high_model.predict(X)[0])
+    # the 3 models are trained separately, so they can disagree
+    low = min(low, price)
+    high = max(high, price)
+    return {"price": round(price, -3), "low": round(low, -3), "high": round(high, -3)}
+
 # TODO: GET /comparables?town=&flat_type=   -> 10 most recent similar sales
 # TODO: GET /trend?town=                   -> median price per month
