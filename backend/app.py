@@ -1,6 +1,6 @@
 """Phase 6: FastAPI service. Run: uvicorn app:app --reload, then open http://localhost:8000/docs"""
 import joblib, pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from features import build_features
@@ -12,7 +12,7 @@ app.add_middleware(
     allow_methods=["*"], allow_headers=["*"],
 )
 model = joblib.load("model.joblib")            # loaded once at startup, not per request
-
+TOWNS = model.named_steps["pre"].named_transformers_["cat"].categories_[0].tolist()
 
 class Flat(BaseModel):
     town: str
@@ -27,13 +27,14 @@ class Flat(BaseModel):
 def health():
     return {"ok": True}
 
-
+    
 @app.post("/predict")
 def predict(flat: Flat):
+    if flat.town not in TOWNS:
+        raise HTTPException(status_code= 422, detail="Unknown town")
     X = build_features(pd.DataFrame([flat.model_dump()]))
     price = float(model.predict(X)[0])
-    return {"price": round(price, -3)}   # TODO: add "low" and "high" from the quantile models
-
-
+    return {"price": round(price, -3)}   
+# TODO: add "low" and "high" from the quantile models
 # TODO: GET /comparables?town=&flat_type=   -> 10 most recent similar sales
 # TODO: GET /trend?town=                   -> median price per month
