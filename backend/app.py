@@ -1,9 +1,16 @@
 """Phase 6: FastAPI service. Run: uvicorn app:app --reload, then open http://localhost:8000/docs"""
 import joblib, pandas as pd
+import os
+import psycopg
+from psycopg.rows import dict_row
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from features import build_features
+from difflib import get_close_matches
+
+load_dotenv()
 
 app = FastAPI(title="Kopi & Keys API")
 app.add_middleware(
@@ -46,5 +53,27 @@ def predict(flat: Flat):
     high = max(high, price)
     return {"price": round(price, -3), "low": round(low, -3), "high": round(high, -3)}
 
-# TODO: GET /comparables?town=&flat_type=   -> 10 most recent similar sales
+@app.get("/comparables")
+def comparables(town: str, flat_type: str):
+    town = town.upper()
+    if town not in TOWNS:
+        #closest first, so matches[0] is always the best guess
+        matches = get_close_matches(town, TOWNS, n=1, cutoff=0.6)
+        if matches:
+            raise HTTPException(status_code=422, detail=f"Unknown town. Did you mean {matches[0]}?")
+        raise HTTPException(status_code=422, detail="Unknown town")
+    flat_type = flat_type.upper()
+    if flat_type not in FLAT_TYPES:
+        matches = get_close_matches(flat_type, FLAT_TYPES, n=3, cutoff=0.6)
+        options = ", ".join(matches or FLAT_TYPES)
+        raise HTTPException(status_code=422, detail=f"Unknown flat type. Choose from: {options}")
+    query = """
+        SELECT month, storey_range, floor_area_sqm, remaining_lease, resale_price
+        FROM resale
+        WHERE town = %s AND flat_type = %s
+        ORDER BY month DESC
+        LIMIT 10
+    """
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as conn:
+        return conn.execute(query, (town, flat_type)).fetchall()
 # TODO: GET /trend?town=                   -> median price per month
