@@ -24,10 +24,22 @@ high_model = joblib.load("model_high.joblib")
 TOWNS = model.named_steps["pre"].named_transformers_["cat"].categories_[0].tolist()
 FLAT_TYPES = model.named_steps["pre"].named_transformers_["cat"].categories_[1].tolist()
 
+SIZE_QUERY = """
+    SELECT flat_type,
+           MIN(floor_area_sqm) AS smallest,
+           percentile_disc(0.01) WITHIN GROUP (ORDER BY floor_area_sqm) AS usual_low,
+           percentile_disc(0.99) WITHIN GROUP (ORDER BY floor_area_sqm) AS usual_high,
+           MAX(floor_area_sqm) AS biggest
+    FROM resale
+    GROUP BY flat_type
+"""
+with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as conn:
+    SIZE_LIMITS = {row["flat_type"]: row for row in conn.execute(SIZE_QUERY)}
+
 class Flat(BaseModel):
     town: str
     flat_type: str
-    floor_area_sqm: float = Field(gt=20, lt=300)
+    floor_area_sqm: float 
     storey_range: str        # "07 TO 09"
     remaining_lease: str     # "72 years 03 months"
     month: str               # "2026-12"
@@ -45,6 +57,12 @@ def predict(flat: Flat):
     if flat.flat_type not in FLAT_TYPES:
         raise HTTPException(status_code = 422, detail="Uknown flat type")
     X = build_features(pd.DataFrame([flat.model_dump()]))
+    limits = SIZE_LIMITS[flat.flat_type]
+    if flat.floor_area_sqm < limits["smallest"] or flat.floor_area_sqm > limits["biggest"]:
+        raise HTTPException(
+            status_code=422,
+            detail=f"No {flat.flat_type} of this size has been sold. Sizes range from {limits['smallest']} to {limits['biggest']} sqm.",
+        )
     price = float(model.predict(X)[0])
     low = float(low_model.predict(X)[0])
     high = float(high_model.predict(X)[0])
