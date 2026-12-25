@@ -20,7 +20,24 @@ function App() {
   const [floor_area_sqm, setFloor_area_sqm] = useState('')
   //month can be determined without user input
   const month = new Date().toISOString().slice(0, 7)
+  const [result, setResult] = useState(null)
 
+  async function handleEstimate() {
+    const response = await fetch('http://localhost:8000/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        town: town.toUpperCase(),
+        flat_type: flat_type,
+        floor_area_sqm: floor_area_sqm,
+        storey_range: `${floor} TO ${floor}`,
+        remaining_lease: `${lease_left} years`,
+        month: month,
+      }),
+    })
+    const data = await response.json()
+    setResult(data)
+  }
   return (
     <div className="page">
       <div className="welcome">
@@ -99,7 +116,8 @@ function App() {
       </label>
 
       {/* 5. This button does nothing yet. Next step: call /predict */}
-      <button type="button" className="estimate">Estimate price</button>
+      <button type="button" className="estimate" onClick={handleEstimate}>Estimate price</button>
+      {result && <p>Estimated price: ${result.price}</p>}
 
       <div className="summary">
         <h2>Your selections</h2>
