@@ -69,7 +69,10 @@ def predict(flat: Flat):
     # the 3 models are trained separately, so they can disagree
     low = min(low, price)
     high = max(high, price)
-    return {"price": round(price, -3), "low": round(low, -3), "high": round(high, -3)}
+    warning = None
+    if flat.floor_area_sqm < limits["usual_low"] or flat.floor_area_sqm > limits["usual_high"]:
+        warning = "This size is rare for this flat type, so the estimate may be off."
+    return {"price": round(price, -3), "low": round(low, -3), "high": round(high, -3), "warning" : warning}
 
 @app.get("/comparables")
 def comparables(town: str, flat_type: str):
