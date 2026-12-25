@@ -1,12 +1,16 @@
-# Frontend (Phase 8)
+# React + Vite
 
-Create the app here, from the repo root:
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-```bash
-npm create vite@latest frontend -- --template react
-cd frontend && npm install && npm install -D vite-plugin-pwa vitest @testing-library/react @testing-library/jest-dom jsdom
-echo "VITE_API_URL=http://localhost:8000" > .env.local
-```
+Currently, two official plugins are available:
 
-Screens for version 1: Estimate (form + result with price range), Comparables, Town trend (Recharts), Saved (localStorage).
-See the build guide for the Estimate.jsx and vite.config.js skeletons.
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+
+## React Compiler
+
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.

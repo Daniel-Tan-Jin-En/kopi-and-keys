@@ -1,0 +1,118 @@
+import { useState } from 'react'
+import './App.css'
+
+const TOWNS = [
+  'ANG MO KIO', 'BEDOK', 'BISHAN', 'BUKIT BATOK', 'BUKIT MERAH',
+  'BUKIT PANJANG', 'BUKIT TIMAH', 'CENTRAL AREA', 'CHOA CHU KANG',
+  'CLEMENTI', 'GEYLANG', 'HOUGANG', 'JURONG EAST', 'JURONG WEST',
+  'KALLANG/WHAMPOA', 'MARINE PARADE', 'PASIR RIS', 'PUNGGOL',
+  'QUEENSTOWN', 'SEMBAWANG', 'SENGKANG', 'SERANGOON', 'TAMPINES',
+  'TOA PAYOH', 'WOODLANDS', 'YISHUN',
+]
+
+function App() {
+  // get user input for each of the details
+  const [postal_code, setPostal_code] = useState('')
+  const [town, setTown] = useState('')
+  const [flat_type, setFlat_type] = useState('')
+  const [floor, setFloor] = useState('')
+  const [lease_left, setLease_left] = useState('')
+  const [floor_area_sqm, setFloor_area_sqm] = useState('')
+  //month can be determined without user input
+  const month = new Date().toISOString().slice(0, 7)
+
+  return (
+    <div className="page">
+      <div className="welcome">
+        <div className="mascot">🐶</div>
+        <h1>Kopi & Keys</h1>
+        <p>Which flat are we pricing today?</p>
+      </div>
+    
+      <label className="postal">
+        Postal code (optional)
+        <input
+          value={postal_code}
+          onChange={(e) => setPostal_code(e.target.value)}
+          maxLength={6}
+          placeholder="Know the block? We'll fill in the rest"
+        />
+      </label>
+
+      <label>
+        Town
+        <input
+          list="towns"
+          value={town}
+          onChange={(e) => setTown(e.target.value)}
+          placeholder="eg. Bedok"
+        />
+      </label>
+      <datalist id="towns">
+        {TOWNS.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+
+      <label>
+        Flat type
+        <select value={flat_type} onChange={(e) => setFlat_type(e.target.value)}>
+          <option value="">Choose one</option>
+          <option value="1 ROOM">1 Room</option>
+          <option value="2 ROOM">2 Room</option>
+          <option value="3 ROOM">3 Room</option>
+          <option value="4 ROOM">4 Room</option>
+          <option value="5 ROOM">5 Room</option>
+          <option value="EXECUTIVE">Executive</option>
+          <option value="MULTI-GENERATION">Multi-generation</option>
+        </select>
+      </label>
+
+      <label>
+        Floor
+        <input
+          type="number"
+          value={floor}
+          onChange={(e) => setFloor(e.target.value)}
+          placeholder="e.g. 8"
+        />
+      </label>
+
+      <label>
+        Lease left (years)
+        <input
+          type="number"
+          value={lease_left}
+          onChange={(e) => setLease_left(e.target.value)}
+          placeholder="e.g. 60"
+        />
+      </label>
+
+      <label>
+        Floor area (sqm)
+        <input
+          type="number"
+          value={floor_area_sqm}
+          onChange={(e) => setFloor_area_sqm(e.target.value)}
+          placeholder="e.g. 92"
+        />
+      </label>
+
+      {/* 5. This button does nothing yet. Next step: call /predict */}
+      <button type="button" className="estimate">Estimate price</button>
+
+      <div className="summary">
+        <h2>Your selections</h2>
+        <p>Postal code: {postal_code}</p>
+        <p>Town: {town}</p>
+        <p>Flat type: {flat_type}</p>
+        <p>Floor: {floor}</p>
+        <p>Lease left: {lease_left} years</p>
+        <p>Floor area: {floor_area_sqm} sqm</p>
+        <p>Month: {month}</p>
+      </div>
+    </div>
+  )
+}
+
+export default App

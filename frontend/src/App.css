@@ -1,0 +1,97 @@
+/* The whole page: narrow and centred, so it suits phones */
+.page {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 24px;
+  box-sizing: border-box;
+  text-align: left;
+}
+ 
+.page h1 {
+  font-size: 32px;
+  margin: 0 0 16px;
+}
+ 
+.page h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+ 
+/* Each label sits on its own line, with its box underneath */
+.page label {
+  display: block;
+  margin-bottom: 16px;
+}
+ 
+.page input,
+.page select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 12px;
+  font-size: 16px;
+  border: 1px solid gray;
+  border-radius: 8px;
+}
+ 
+/* Rounded boxes */
+.postal,
+.summary {
+  border: 1px solid gray;
+  border-radius: 12px;
+  padding: 16px;
+}
+ 
+.greeting {
+  margin: 0 0 16px;
+}
+ 
+.summary {
+  margin-top: 24px;
+}
+ 
+.summary p {
+  margin: 4px 0;
+}
+ 
+.estimate {
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: bold;
+  color: white;
+  background: saddlebrown;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.welcome {
+  text-align: ____;
+  margin-bottom: 24px;
+}
+
+.mascot {
+  font-size: ____;
+  line-height: 1.1;
+}
+
+.page .welcome h1 {
+  margin: 8px 0 4px;
+}
+
+.welcome {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.mascot {
+  font-size: 64px;
+  line-height: 1.1;
+}
+
+.page .welcome h1 {
+  margin: 8px 0 4px;
+}
