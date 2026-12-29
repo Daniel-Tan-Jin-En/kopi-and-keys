@@ -21,6 +21,7 @@ function App() {
   //month can be determined without user input
   const month = new Date().toISOString().slice(0, 7)
   const [result, setResult] = useState(null)
+  const [error, setError] = useState(null)
 
   async function handleEstimate() {
     const response = await fetch('http://localhost:8000/predict', {
@@ -36,6 +37,12 @@ function App() {
       }),
     })
     const data = await response.json()
+    if (!response.ok) {
+      setResult(null)
+      setError(typeof data.detail === 'string' ? data.detail : 'Please fill in every box.')
+      return
+    }
+    setError(null)
     setResult(data)
   }
   return (
@@ -118,6 +125,9 @@ function App() {
       {/* 5. This button does nothing yet. Next step: call /predict */}
       <button type="button" className="estimate" onClick={handleEstimate}>Estimate price</button>
       {result && <p>Estimated price: ${result.price}</p>}
+
+      {error && <p className="error">{error}</p>}
+      {result && result.warning && <p className="warning">{result.warning}</p>}
 
       <div className="summary">
         <h2>Your selections</h2>
