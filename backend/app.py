@@ -52,8 +52,10 @@ def health():
     
 @app.post("/predict")
 def predict(flat: Flat):
+    flat.town = flat.town.upper()
     if flat.town not in TOWNS:
         raise HTTPException(status_code = 422, detail="Unknown town")
+    flat.flat_type = flat.flat_type.upper()
     if flat.flat_type not in FLAT_TYPES:
         raise HTTPException(status_code = 422, detail="Uknown flat type")
     X = build_features(pd.DataFrame([flat.model_dump()]))
