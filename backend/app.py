@@ -9,6 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from features import build_features
 from difflib import get_close_matches
+from datetime import date
+from onemap import find_address
 
 load_dotenv()
 
@@ -100,3 +102,24 @@ def comparables(town: str, flat_type: str):
     with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as conn:
         return conn.execute(query, (town, flat_type)).fetchall()
 # TODO: GET /trend?town=                   -> median price per month
+
+
+LOOKUP_QUERY = """
+    SELECT town, flat_type, lease_commence,
+           percentile_disc(0.5) WITHIN GROUP (ORDER BY floor_area_sqm) AS usual_area
+    FROM resale
+    WHERE block = %s AND street_name = %s
+    GROUP BY town, flat_type, lease_commence
+"""
+
+@app.get("/lookup")
+def lookup(postal: str):
+    address = find_address(postal)
+    if address is None:
+        raise HTTPException(status_code=404, detail="Postal code not found")
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as conn:
+        rows = conn.execute(LOOKUP_QUERY, (address["block"], address["street"])).fetchall()
+    if len(rows) == 0:
+        raise HTTPException(status_code=404, detail="No HDB resales found at this address")
+    lease_left = rows[0]["lease_commence"] + 99 - date.today().year
+    return {"address": address, "town": rows[0]["town"], "lease_left": lease_left, "flats": rows}

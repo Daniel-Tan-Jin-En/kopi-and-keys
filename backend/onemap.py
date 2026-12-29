@@ -54,6 +54,3 @@ def find_address(postal):
         return None
     first = results[0]
     return {"block": first["BLK_NO"], "street": short_street(first["ROAD_NAME"])}
-
-print(find_address("560406"))
-print(find_address("000000"))

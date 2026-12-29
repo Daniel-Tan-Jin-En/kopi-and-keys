@@ -22,7 +22,21 @@ function App() {
   const month = new Date().toISOString().slice(0, 7)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
-
+  
+  async function handleFind() {
+    const response = await fetch(`http://localhost:8000/lookup?postal=${postal_code}`)
+    const data = await response.json()
+    setResult(null)
+    if (!response.ok) {
+      setError(data.detail)
+      return
+    }
+    setError(null)
+    setTown(data.town)
+    setLease_left(data.lease_left)
+    setFlat_type(data.flats[0].flat_type)
+    setFloor_area_sqm(data.flats[0].usual_area)
+  }
   async function handleEstimate() {
     const response = await fetch('http://localhost:8000/predict', {
       method: 'POST',
@@ -62,6 +76,7 @@ function App() {
           placeholder="Know the block? We'll fill in the rest"
         />
       </label>
+            <button type="button" className="estimate" onClick={handleFind}>Find</button>
 
       <label>
         Town
