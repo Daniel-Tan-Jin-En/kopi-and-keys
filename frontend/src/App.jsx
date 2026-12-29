@@ -124,7 +124,12 @@ function App() {
 
       {/* 5. This button does nothing yet. Next step: call /predict */}
       <button type="button" className="estimate" onClick={handleEstimate}>Estimate price</button>
-      {result && <p>Estimated price: ${result.price}</p>}
+      {result && (
+        <div className="price-card">
+          <h2>${result.price}</h2>
+          <p>Likely between ${result.low} and ${result.high}</p>
+        </div>
+      )}
 
       {error && <p className="error">{error}</p>}
       {result && result.warning && <p className="warning">{result.warning}</p>}

@@ -98,3 +98,14 @@
 
 .page .error { color: tomato; }
 .page .warning { color: orange; }
+
+.page .price-card {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid gray;
+  border-radius: 12px;
+}
+.page .price-card h2 {
+  font-size: 32px;
+  margin: 0;
+}
