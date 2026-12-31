@@ -22,7 +22,8 @@ function App() {
   const month = new Date().toISOString().slice(0, 7)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
-  
+  const [flats, setFlats] = useState([])
+
   async function handleFind() {
     const response = await fetch(`http://localhost:8000/lookup?postal=${postal_code}`)
     const data = await response.json()
@@ -34,9 +35,25 @@ function App() {
     setError(null)
     setTown(data.town)
     setLease_left(data.lease_left)
-    setFlat_type(data.flats[0].flat_type)
-    setFloor_area_sqm(data.flats[0].usual_area)
+    setFlats(data.flats)
+    if (data.flats.length === 1) {
+      setFlat_type(data.flats[0].flat_type)
+      setFloor_area_sqm(data.flats[0].usual_area)
+    } else {
+      setFlat_type('')
+      setFloor_area_sqm('')
+    }
   }
+
+  function handleFlatType(e) {
+    const chosen = e.target.value
+    setFlat_type(chosen)
+    const match = flats.find((flat) => flat.flat_type === chosen)
+    if (match) {
+      setFloor_area_sqm(match.usual_area)
+    }
+  }
+
   async function handleEstimate() {
     const response = await fetch('http://localhost:8000/predict', {
       method: 'POST',
@@ -95,7 +112,7 @@ function App() {
 
       <label>
         Flat type
-        <select value={flat_type} onChange={(e) => setFlat_type(e.target.value)}>
+          <select value={flat_type} onChange={handleFlatType}>
           <option value="">Choose one</option>
           <option value="1 ROOM">1 Room</option>
           <option value="2 ROOM">2 Room</option>
