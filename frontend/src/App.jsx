@@ -10,6 +10,11 @@ const TOWNS = [
   'TOA PAYOH', 'WOODLANDS', 'YISHUN',
 ]
 
+const FLAT_TYPES = [
+  '1 ROOM', '2 ROOM', '3 ROOM', '4 ROOM', '5 ROOM',
+  'EXECUTIVE', 'MULTI-GENERATION',
+]
+
 function App() {
   // get user input for each of the details
   const [postal_code, setPostal_code] = useState('')
@@ -76,6 +81,12 @@ function App() {
     setError(null)
     setResult(data)
   }
+
+    let choices = FLAT_TYPES
+  if (flats.length > 0) {
+    choices = FLAT_TYPES.filter((type) => flats.some((flat) => flat.flat_type === type))
+  }
+
   return (
     <div className="page">
       <div className="welcome">
@@ -88,7 +99,10 @@ function App() {
         Postal code (optional)
         <input
           value={postal_code}
-          onChange={(e) => setPostal_code(e.target.value)}
+          onChange={(e) => {
+            setPostal_code(e.target.value)
+            setFlats([])
+          }}
           maxLength={6}
           placeholder="Know the block? We'll fill in the rest"
         />
@@ -112,15 +126,11 @@ function App() {
 
       <label>
         Flat type
-          <select value={flat_type} onChange={handleFlatType}>
+        <select value={flat_type} onChange={handleFlatType}>
           <option value="">Choose one</option>
-          <option value="1 ROOM">1 Room</option>
-          <option value="2 ROOM">2 Room</option>
-          <option value="3 ROOM">3 Room</option>
-          <option value="4 ROOM">4 Room</option>
-          <option value="5 ROOM">5 Room</option>
-          <option value="EXECUTIVE">Executive</option>
-          <option value="MULTI-GENERATION">Multi-generation</option>
+          {choices.map((type) => (
+            <option key={type} value={type}>{type}</option>
+          ))}
         </select>
       </label>
 
