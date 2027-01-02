@@ -1,9 +1,9 @@
 """Phase 4 (optional): geocode each block once with OneMap and store distance to the nearest MRT station."""
-import math, time
 import requests
 from onemap import get_token
 import math, os, time
 import psycopg
+from stations import STATIONS
 
 SEARCH = "https://www.onemap.gov.sg/api/common/elastic/search"   # check OneMap docs: a token may be required
 
@@ -23,6 +23,23 @@ def geocode(query, token):
     first = results[0]
     return float(first["LATITUDE"]), float(first["LONGITUDE"])
 
+def find_station(name, token):
+    """'ANG MO KIO MRT STATION' -> (1.37, 103.85)"""
+    r = requests.get(
+        SEARCH,
+        params={"searchVal": name + " MRT STATION", "returnGeom": "Y", "getAddrDetails": "Y", "pageNum": 1},
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=10,
+    )
+    r.raise_for_status()
+    results = r.json()["results"]
+    if len(results) == 0:
+            return None
+    for x in range(len(results)):
+        curr = results[x]
+        if curr["SEARCHVAL"].startswith(name + " MRT STATION"):
+            return float(curr["LATITUDE"]), float(curr["LONGITUDE"])
+
 
 def haversine_km(lat1, lon1, lat2, lon2) -> float:
     lat1 = math.radians(lat1)
@@ -41,19 +58,18 @@ def nearest_km(lat, lon, stations):
         distances.append(haversine_km(lat, lon, station_lat, station_lon))
     return min(distances)
 
-STATIONS = ["ANG MO KIO", "BISHAN", "YIO CHU KANG"]
-
 def main():
     token = get_token()
 
     # find where each station is
     stations = []
     for name in STATIONS:
-        place = geocode(f"{name} MRT STATION", token)
+        place = find_station(name, token)
         if place is None:
             print("station not found:", name)
         else:
             stations.append(place)
+        time.sleep(0.25)
 
     # get 5 blocks from Neon
     query = "SELECT DISTINCT block, street_name FROM resale WHERE town = 'ANG MO KIO' LIMIT 5"
