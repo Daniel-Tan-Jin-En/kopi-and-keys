@@ -34,13 +34,16 @@ def short_street(name):
             new_words.append(word)
     return " ".join(new_words)
 
-
-def find_address(postal):
-    """'560406' -> {'block': '406', 'street': 'ANG MO KIO AVE 10'}"""
+def get_token():
     login = {"email": os.environ["ONEMAP_EMAIL"], "password": os.environ["ONEMAP_PASSWORD"]}
     r = requests.post(f"{BASE}/auth/post/getToken", json=login, timeout=10)
     r.raise_for_status()
     token = r.json()["access_token"]
+    return token
+
+def find_address(postal):
+    """'560406' -> {'block': '406', 'street': 'ANG MO KIO AVE 10'}"""
+    token = get_token()
 
     r = requests.get(
         f"{BASE}/common/elastic/search",
